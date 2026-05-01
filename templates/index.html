@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Pi</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<canvas id="stars"></canvas>
+
+<h1>π Infinite Stream</h1>
+
+<div style="text-align:center; margin-bottom: 15px;">
+    <label style="color:white;">Speed:</label>
+    <input type="range" id="speed" min="1" max="100" value="50">
+</div>
+
+<div id="pi">
+    <span id="prefix">π = </span>
+    <span id="big"></span>
+    <span id="rest"></span>
+</div>
+
+<!-- ✅ SINGLE CLEAN SCRIPT -->
+<script>
+const big = document.getElementById("big");
+const rest = document.getElementById("rest");
+const speedControl = document.getElementById("speed");
+
+let count = 0;
+let delay = 20;
+
+speedControl.addEventListener("input", () => {
+    delay = 101 - speedControl.value;
+});
+
+fetch('/stream').then(response => {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    async function read() {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            let chunk = decoder.decode(value);
+
+            for (let i = 0; i < chunk.length; i++) {
+                let digit = chunk[i];
+
+                if (count < 4) {
+                    big.innerText += digit;
+                } else {
+                    rest.innerText += digit;
+                }
+
+                count++;
+
+                // controlled delay (correct order)
+                await new Promise(res => setTimeout(res, delay));
+            }
+        }
+    }
+
+    read();
+});
+</script>
+
+<!-- ⭐ STAR ANIMATION (UNCHANGED) -->
+<script>
+const canvas = document.getElementById("stars");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let stars = [];
+
+for (let i = 0; i < 120; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2,
+        speed: Math.random() * 0.5 + 0.2
+    });
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#00ffff";
+
+    stars.forEach(star => {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        star.y += star.speed;
+
+        if (star.y > canvas.height) {
+            star.y = 0;
+            star.x = Math.random() * canvas.width;
+        }
+    });
+
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+
+</body>
+</html>
